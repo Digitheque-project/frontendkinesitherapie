@@ -96,6 +96,8 @@ function PrescriptionsContent() {
   const [patientIdFiltre, setPatientIdFiltre] = useState<string | null>(null)
 
   const [demandeActive, setDemandeActive] = useState<DemandePrescription | null>(null)
+  // Détail de la prescription au clic sur la ligne (28/11/2026).
+  const [detail, setDetail] = useState<DemandePrescription | null>(null)
   const [choix, setChoix] = useState<ChoixDelai | null>(null)
   const [dateP, setDateP] = useState('')
   const [heureP, setHeureP] = useState('09:00')
@@ -361,7 +363,7 @@ function PrescriptionsContent() {
               d.patientPrenom && d.patientNom ? `${d.patientPrenom} ${d.patientNom}` : 'Patient non identifié'
 
             return (
-              <div key={d.id} className={'bg-white rounded-2xl border border-[#F1F5F9] shadow-[0px_4px_10px_rgba(0,0,0,0.02)] border-l-4 p-4 ' + s.bord}>
+              <div key={d.id} onClick={() => setDetail(d)} title="Voir le détail de la prescription" className={'cursor-pointer bg-white rounded-2xl border border-[#F1F5F9] shadow-[0px_4px_10px_rgba(0,0,0,0.02)] hover:shadow-md transition-shadow border-l-4 p-4 ' + s.bord}>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-0">
                   <div className="min-w-0 md:w-48 md:flex-shrink-0">
                     <p className="font-bold text-[#0F172A]">{nomComplet}</p>
@@ -376,17 +378,14 @@ function PrescriptionsContent() {
                     </span>
                   </div>
 
-                  <div className="min-w-0 md:w-64 md:flex-shrink-0">
-                    <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Diagnostic :</p>
-                    <p className="text-sm text-[#64748B] truncate">
-                      {d.diagnostic || 'Non renseigné'}
-                      {d.renseignements ? ` — ${d.renseignements}` : ''}
-                    </p>
+                  <div className="min-w-0 md:w-72 md:flex-shrink-0 space-y-0.5 text-sm">
+                    <p className="truncate"><span className="font-semibold text-[#0F172A]">- Diagnostic : </span><span className="text-[#64748B]">{d.diagnostic || 'Non renseigné'}</span></p>
+                    <p className="truncate"><span className="font-semibold text-[#0F172A]">- Renseignement clinique : </span><span className="text-[#64748B]">{d.renseignements || 'Non renseigné'}</span></p>
                   </div>
 
                   <div className="md:flex-shrink-0">
                     <button
-                      onClick={() => ouvrirModale(d)}
+                      onClick={(e) => { e.stopPropagation(); ouvrirModale(d) }}
                       className="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#006A8C] text-white text-sm font-semibold hover:bg-[#005a76] transition-colors"
                     >
                       <span className="material-symbols-outlined text-base">event_available</span>
@@ -474,6 +473,42 @@ function PrescriptionsContent() {
                   {busy ? 'Planification…' : 'Confirmer'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {detail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4" onClick={(e) => e.target === e.currentTarget && setDetail(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-lg w-full max-h-[85vh] overflow-y-auto border border-[#F1F5F9]">
+            <div className="flex items-start justify-between mb-4 gap-3">
+              <div>
+                <h3 className="text-lg font-black text-[#004A66]">Détail de la prescription</h3>
+                <p className="text-sm text-[#64748B]">
+                  {detail.patientPrenom && detail.patientNom ? `${detail.patientPrenom} ${detail.patientNom}` : 'Patient non identifié'}
+                  {' — '}{formatDate(detail.patientDateNaissance)} — {labelSexe(detail.patientSexe)}
+                </p>
+              </div>
+              <button onClick={() => setDetail(null)} className="text-on-surface-variant hover:text-on-surface">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <div className="space-y-3 text-sm">
+              {([
+                ['Diagnostic', detail.diagnostic || 'Non renseigné'],
+                ['Renseignement clinique', detail.renseignements || 'Non renseigné'],
+                ['Urgence', detail.urgence.toLowerCase()],
+                ['Alertes', detail.alertes || 'Aucune'],
+                ['Objectifs', detail.objectifs || 'Non renseigné'],
+                ['Remarques', detail.remarques || 'Aucune'],
+                ['Médecin prescripteur', detail.nomMedecinPrescripteur || 'Non renseigné'],
+                ['Reçue le', new Date(detail.createdAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
+              ] as [string, string][]).map(([k, v]) => (
+                <p key={k} className="whitespace-pre-line"><span className="font-semibold text-[#0F172A]">- {k} : </span><span className="text-[#475569]">{v}</span></p>
+              ))}
+            </div>
+            <div className="flex justify-end gap-3 mt-6">
+              <button onClick={() => setDetail(null)} className="px-4 py-2 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-[#475569] hover:bg-[#F8FAFC]">Fermer</button>
+              <button onClick={() => { const d = detail; setDetail(null); ouvrirModale(d) }} className="px-4 py-2 rounded-xl bg-[#006A8C] text-white text-sm font-semibold hover:bg-[#005a76]">Planifier</button>
             </div>
           </div>
         </div>

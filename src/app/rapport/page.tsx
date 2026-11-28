@@ -379,7 +379,33 @@ export default function RapportPage() {
         <p className="text-xs text-on-surface-variant">Généré le {new Date().toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' })}</p>
       </div>
 
-      <div className="space-y-6">
+      {/* Export PDF / impression : les données sous forme de tableaux (28/11/2026). */}
+      <div className="hidden print:block space-y-5 text-[12px]">
+        {[
+          { titre: 'Synthèse', entetes: ['Indicateur', 'Valeur'], lignes: [
+            ['Total des rendez-vous', stats.total], ['Effectués', stats.effectues], ['Annulés', stats.annules],
+            ['En attente', Math.max(0, stats.total - stats.effectues - stats.annules)], ['Hommes vus', stats.hommes], ['Femmes vues', stats.femmes],
+          ] },
+          { titre: 'Évolution rendez-vous / séances effectuées', entetes: ['Période', 'Rendez-vous', 'Séances effectuées'],
+            lignes: donneesCourbe.filter(d => d.rdv || d.seance).map(d => [d.label, d.rdv, d.seance]) },
+          { titre: 'Répartition des rendez-vous', entetes: ['Statut', 'Nombre'], lignes: donneesRepartitionRdv.map(d => [d.label, d.value]) },
+          { titre: 'Répartition Hommes / Femmes (patients vus)', entetes: ['Sexe', 'Nombre'], lignes: donneesSexe.map(d => [d.label, d.value]) },
+        ].map(t => (
+          <table key={t.titre} className="w-full border-collapse">
+            <caption className="text-left font-bold text-[13px] mb-1">{t.titre}</caption>
+            <thead>
+              <tr>{t.entetes.map(e => <th key={e} className="border border-slate-400 bg-slate-100 px-2 py-1 text-left">{e}</th>)}</tr>
+            </thead>
+            <tbody>
+              {t.lignes.length === 0
+                ? <tr><td colSpan={t.entetes.length} className="border border-slate-400 px-2 py-1 italic">Aucune donnée pour cette période.</td></tr>
+                : t.lignes.map((l, i) => <tr key={i}>{l.map((c, j) => <td key={j} className="border border-slate-400 px-2 py-1">{c}</td>)}</tr>)}
+            </tbody>
+          </table>
+        ))}
+      </div>
+
+      <div className="space-y-6 print:hidden">
 
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
           {[

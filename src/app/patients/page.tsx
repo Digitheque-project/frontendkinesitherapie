@@ -35,6 +35,7 @@ export default function PatientsPage() {
   const [search, setSearch] = useState('')
   const [menuOpen, setMenuOpen] = useState<number | null>(null)
   const [decalerRdv, setDecalerRdv] = useState<RendezVous | null>(null)
+  const [nbSeances, setNbSeances] = useState<Record<string, number>>({})
   const [dDate, setDDate] = useState('')
   const [dHeure, setDHeure] = useState('')
 
@@ -48,6 +49,16 @@ export default function PatientsPage() {
       .then(r => r.json())
       .then((data: RendezVous[]) => setRdvs(Array.isArray(data) ? data : []))
       .catch(() => setRdvs([]))
+
+    // Nombre de séances déjà faites par chaque patient (28/11/2026).
+    kineFetch(`${API}/seances`, { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : []))
+      .then((data: { patientId: number | string }[]) => {
+        const c: Record<string, number> = {}
+        if (Array.isArray(data)) data.forEach(s => { c[String(s.patientId)] = (c[String(s.patientId)] ?? 0) + 1 })
+        setNbSeances(c)
+      })
+      .catch(() => setNbSeances({}))
   }, [])
 
   // Prochain rendez-vous ENCORE OUVERT (planifié ou en cours) : les
@@ -199,6 +210,11 @@ export default function PatientsPage() {
                       </div>
                     )
                   })()}
+
+                  <div className="md:flex-shrink-0 md:w-24">
+                    <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Séances</p>
+                    <p className="text-xs font-semibold text-[#0F172A]">{nbSeances[String(p.id)] ?? 0} faite{(nbSeances[String(p.id)] ?? 0) > 1 ? 's' : ''}</p>
+                  </div>
 
                   <div className="md:flex-shrink-0 md:w-32">
                     <p className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Dernière visite</p>

@@ -302,6 +302,8 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
     setEnregistrement(false)
     setMessageSeance({ ok: true, texte: `Séance du ${dateFr(dateIso)} (${heureDebut.replace(':', 'h')}-${heureFinFinale.replace(':', 'h')}) enregistrée dans l'historique.` })
     chargerHistorique()
+    // Séance validée : retour automatique au Fil du travail (28/11/2026).
+    setTimeout(() => router.push('/patients'), 1500)
     // Marquer le rendez-vous du jour comme effectue (pour les rapports)
     kineFetch(API + '/rendezvous')
       .then(r => r.json())
@@ -626,7 +628,8 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-emerald-500">history</span>
-                Historique des seances
+                Historique des séances
+                <span className="text-sm font-semibold text-[#64748B]">— {seancesHistorique.length} séance{seancesHistorique.length > 1 ? 's' : ''} de kinésithérapie</span>
               </h3>
               <button onClick={() => setShowHistorique(false)} className="text-on-surface-variant hover:text-on-surface">
                 <span className="material-symbols-outlined">close</span>

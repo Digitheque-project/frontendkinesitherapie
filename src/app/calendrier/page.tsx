@@ -28,6 +28,9 @@ function definirPlage(rdvs: { heureDebut?: string; heureFin?: string }[]) {
   HOURS = Array.from({ length: max - min }, (_, i) => String(min + i).padStart(2, '0') + ':00')
 }
 definirPlage([])
+// Hauteur d'une heure dans les vues jour et semaine : fixe et lisible, la
+// grille défile au lieu d'être tassée dans l'écran (28/11/2026).
+const HAUTEUR_HEURE = 72
 
 interface Patient {
   id: number; nom: string; prenom: string; dateNaissance?: string; sexe?: string
@@ -138,9 +141,8 @@ r.patient.nom : '-'
         className={'border-l-4 rounded-r-lg shadow-sm cursor-pointer transition-all hover:scale-[1.02] hover:shadow-md overflow-hidden ' + (selectedRdv?.id===a.id ? 'ring-2 ring-primary scale-[1.02] ' : '') + colorOf(a) + (small ? ' p-1.5' : ' p-2')}
         style={style}
       >
-        <p className={'font-bold truncate ' + (small?'text-[10px]':'text-[11px]')}>{a.motif}</p>
-        <p className={'opacity-80 truncate ' + (small?'text-[9px]':'text-[10px]')}>{patientName(a)}</p>
-        {!small && <p className="text-[9px] opacity-70">{a.heureDebut?.substring(0,5)} - {a.heureFin?.substring(0,5)}</p>}
+        <p className={'font-bold truncate ' + (small?'text-[11px]':'text-[13px]')}>{a.heureDebut?.substring(0,5)}{small ? '' : ' - ' + (a.heureFin?.substring(0,5) ?? '')} · {patientName(a)}</p>
+        <p className={'opacity-80 truncate ' + (small?'text-[10px]':'text-xs')}>{a.motif}</p>
       </div>
     )
   }
@@ -212,16 +214,16 @@ r.patient.nom : '-'
                         <p className="text-xl font-bold text-primary leading-tight">{current.getDate()}</p>
                         <p className="text-[10px] text-on-surface-variant">{appts.length} {t('cal_rendezVous').toLowerCase()}</p>
                       </div>
-                      <div className="flex-1 flex overflow-hidden">
-                        <div className="w-16 flex-shrink-0 border-r border-outline-variant relative">
+                      <div className="flex-1 flex items-start overflow-y-auto">
+                        <div className="w-16 flex-shrink-0 border-r border-outline-variant relative" style={{ height: HOURS.length * HAUTEUR_HEURE }}>
                           {HOURS.map((h, hi) => (
                             <div key={h} className="absolute right-2 pt-0.5"
                               style={{ top: (hi / HOURS.length) * 100 + '%' }}>
-                              <span className="text-[10px] text-on-surface-variant font-semibold">{h}</span>
+                              <span className="text-xs text-on-surface-variant font-semibold">{h}</span>
                             </div>
                           ))}
                         </div>
-                        <div className="flex-1 relative">
+                        <div className="flex-1 relative" style={{ height: HOURS.length * HAUTEUR_HEURE }}>
                           <HourGridLines />
                           <NowLine />
                           {appts.filter(a => heureToIndex(a.heureDebut) >= 0).map(a => {
@@ -262,15 +264,15 @@ r.patient.nom : '-'
                         )
                       })}
                     </div>
-                    <div className="flex-1 flex overflow-hidden">
-                      <div className="w-14 flex-shrink-0 border-r border-outline-variant relative">
+                    <div className="flex-1 flex items-start overflow-y-auto">
+                      <div className="w-14 flex-shrink-0 border-r border-outline-variant relative" style={{ height: HOURS.length * HAUTEUR_HEURE }}>
                         {HOURS.map((h, hi) => (
                           <div key={h} className="absolute right-1.5 pt-0.5" style={{ top: (hi / HOURS.length) * 100 + '%' }}>
-                            <span className="text-[9px] text-on-surface-variant font-semibold">{h}</span>
+                            <span className="text-[11px] text-on-surface-variant font-semibold">{h}</span>
                           </div>
                         ))}
                       </div>
-                      <div className="flex-1 grid relative" style={{gridTemplateColumns:'repeat(7,1fr)'}}>
+                      <div className="flex-1 grid relative" style={{gridTemplateColumns:'repeat(7,1fr)', height: HOURS.length * HAUTEUR_HEURE }}>
                         {weekDays.map((d) => {
                           const k = toKey(d)
                           const isToday = k===today
@@ -320,8 +322,8 @@ r.patient.nom : '-'
                             <div className="flex-1 overflow-hidden space-y-0.5">
                               {appts.slice(0,3).map(a => (
                                 <div key={a.id} onClick={() => selectRdv(a)}
-                                  className={'text-[9px] font-semibold px-1.5 py-0.5 rounded truncate border-l-2 cursor-pointer hover:opacity-80 transition-opacity ' + colorOf(a) + (selectedRdv?.id===a.id?' ring-1 ring-primary':'')}>
-                                  {a.motif}
+                                  className={'text-[11px] font-semibold px-1.5 py-0.5 rounded truncate border-l-2 cursor-pointer hover:opacity-80 transition-opacity ' + colorOf(a) + (selectedRdv?.id===a.id?' ring-1 ring-primary':'')}>
+                                  {a.heureDebut?.substring(0,5)} {patientName(a)}
                                 </div>
                               ))}
                               {appts.length>3 && (
