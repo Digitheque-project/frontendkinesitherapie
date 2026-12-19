@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import AppShell from '@/components/layout/AppShell'
 import { useLanguage } from '@/context/LanguageContext'
 import { getSeances, type Seance } from '@/lib/api'
+import { regrouperParPatient } from '@/lib/regrouperParPatient'
 
 export default function ArchivesPage() {
   const { t } = useLanguage()
@@ -19,21 +20,17 @@ export default function ArchivesPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  const groupes = useMemo(() => {
-    const map = new Map<number, { patient: Seance['patient']; seances: Seance[] }>()
-    for (const s of seances) {
-      if (!s.patient) continue
-      const existant = map.get(s.patientId)
-      if (existant) {
-        existant.seances.push(s)
-      } else {
-        map.set(s.patientId, { patient: s.patient, seances: [s] })
-      }
-    }
-    return Array.from(map.entries())
-      .map(([patientId, v]) => ({ patientId, ...v }))
-      .sort((a, b) => (b.seances[0]?.createdAt || '').localeCompare(a.seances[0]?.createdAt || ''))
-  }, [seances])
+  // Une seule archive par patient : ses séances de la plus récente à la plus ancienne,
+  // patients classés par la date de leur dernière séance (la plus récente en haut).
+  const groupes = useMemo(
+    () =>
+      regrouperParPatient(
+        seances.filter((s) => s.patient),
+        (s) => String(s.patientId),
+        (s) => s.date || s.createdAt,
+      ).map((g) => ({ patientId: g.derniere.patientId, patient: g.derniere.patient, seances: g.elements })),
+    [seances],
+  )
 
   const filtered = useMemo(() => {
     if (!search.trim()) return groupes
