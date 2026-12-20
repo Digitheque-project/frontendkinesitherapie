@@ -10,6 +10,8 @@ const via = (prefix: string) => (GATEWAY_URL ? `${GATEWAY_URL}${prefix}` : '')
 export const KINE_API = via('/kine/api')
 /** Service utilisateurs. */
 export const USER_API = via('/users')
+/** Rôles (service utilisateurs). */
+export const ROLES_API = via('/roles')
 /** Service Prescription. */
 export const PRESCRIPTION_API = via('/prescriptions')
 /** Service Accueil. */

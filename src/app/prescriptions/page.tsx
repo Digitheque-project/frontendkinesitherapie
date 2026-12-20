@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
 import { libelleService } from '@/lib/serviceLabels'
 import { planifierRendezVous } from '@/app/demandes-kine/actions'
+import { getKinesitherapeutes, type KineOption } from '@/lib/kinesitherapeutes'
 
 interface DemandePrescription {
   id: string
@@ -102,6 +103,9 @@ function PrescriptionsContent() {
   const [dateP, setDateP] = useState('')
   const [heureP, setHeureP] = useState('09:00')
   const [busy, setBusy] = useState(false)
+  const [kines, setKines] = useState<KineOption[] | null>(null)
+  const [kineId, setKineId] = useState('')
+  const [erreurKines, setErreurKines] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null)
 
   function chargerDemandes() {
@@ -238,6 +242,16 @@ function PrescriptionsContent() {
     setDemandeActive(d)
     setChoix(null)
     setFeedback(null)
+    setKineId('')
+    // Relue à chaque ouverture : un kinésithérapeute ajouté ou retiré est pris en compte aussitôt.
+    setKines(null)
+    setErreurKines(null)
+    getKinesitherapeutes()
+      .then((l) => {
+        setKines(l)
+        if (l.length === 1) setKineId(l[0].id)
+      })
+      .catch((e) => setErreurKines(e instanceof Error ? e.message : 'Liste indisponible'))
     const auj = new Date()
     setDateP(auj.toLocaleDateString('sv-SE'))
     setHeureP('09:00')
@@ -250,7 +264,8 @@ function PrescriptionsContent() {
   }
 
   async function confirmerPlanification() {
-    if (!demandeActive || !choix) return
+    const kine = kines?.find((k) => k.id === kineId)
+    if (!demandeActive || !choix || !kine) return
     setBusy(true)
     setFeedback(null)
     const creneau =
@@ -274,6 +289,8 @@ function PrescriptionsContent() {
       heureFin: creneau.heureFin,
       type: 'soin',
       motif: demandeActive.diagnostic || demandeActive.renseignements || 'Séance de kinésithérapie',
+      kineId: kine.id,
+      kineNom: kine.nom,
     })
     setBusy(false)
     setFeedback(res)
@@ -408,6 +425,26 @@ function PrescriptionsContent() {
             </div>
 
             <div className="p-6 pt-4">
+              <div className="mb-4">
+                <label className="text-xs font-semibold text-on-surface-variant mb-1 block">
+                  Kinésithérapeute qui recevra le patient <span className="text-[#E11D48]">*</span>
+                </label>
+                <select
+                  value={kineId}
+                  onChange={(e) => setKineId(e.target.value)}
+                  disabled={!kines || busy}
+                  className="w-full px-3 py-2 rounded-xl border border-outline-variant text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20"
+                >
+                  <option value="">{kines ? 'Choisir…' : erreurKines ? '—' : 'Chargement…'}</option>
+                  {(kines ?? []).map((k) => (
+                    <option key={k.id} value={k.id}>{k.nom}</option>
+                  ))}
+                </select>
+                {erreurKines && <p className="text-xs text-[#E11D48] mt-1">{erreurKines}</p>}
+                {kines && kines.length === 0 && (
+                  <p className="text-xs text-[#E11D48] mt-1">Aucun kinésithérapeute n'est enregistré dans ce service.</p>
+                )}
+              </div>
               <div className="space-y-2 mb-4">
                 {OPTIONS_DELAI.map((opt) => (
                   <button
@@ -467,7 +504,7 @@ function PrescriptionsContent() {
                 </button>
                 <button
                   onClick={confirmerPlanification}
-                  disabled={!choix || busy}
+                  disabled={!choix || !kineId || busy}
                   className="flex-1 px-4 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-[#005a76] shadow-sm disabled:opacity-50"
                 >
                   {busy ? 'Planification…' : 'Confirmer'}

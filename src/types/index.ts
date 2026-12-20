@@ -20,6 +20,9 @@ export interface Patient {
   dateAdmission: string
   dateDerniereVisite?: string
   kinesitherapeuteId?: number
+  /** Kinésithérapeute qui suit le patient (compte du service utilisateurs). */
+  kineId?: string | null
+  kineNom?: string | null
   kinesitherapeute?: Kinesitherapeute
 }
 

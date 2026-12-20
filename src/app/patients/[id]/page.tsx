@@ -9,6 +9,7 @@ import { KINE_API } from '@/lib/gateway'
 import { libelleStatut } from '@/lib/libelle-statut';
 import { kineFetch } from '@/lib/kine-fetch'
 import { terminerPriseEnCharge } from '@/lib/api'
+import { getKinesitherapeutes, type KineOption } from '@/lib/kinesitherapeutes'
 
 const API = KINE_API
 
@@ -20,6 +21,61 @@ interface Patient {
   dateDerniereVisite: string; antecedents: string
   objectifs?: string | null; religion?: string | null; histoireMaladie?: string | null
   bilanFonctionnel?: string | null; bilanIncapacite?: string | null; diagnosticKine?: string | null
+  kineId?: string | null; kineNom?: string | null
+}
+
+// Même règle que le serveur : seul le rôle Kinésithérapeute (hors Major) est limité à ses patients.
+function peutAttribuer(role: string) {
+  const r = role.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  return !(r.includes('kinesitherapeute') && !r.includes('major'))
+}
+
+/** Kinésithérapeute qui suit le patient ; le Major peut le changer (kiné absent, retiré…). */
+function KineDuPatient({ patient, onChange }: { patient: Patient; onChange: (p: Patient) => void }) {
+  const [modif, setModif] = useState(false)
+  const [liste, setListe] = useState<KineOption[] | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const majeur = peutAttribuer(getUtilisateurConnecte().role)
+  function ouvrir() {
+    setModif(true)
+    setErreur(null)
+    setListe(null)
+    getKinesitherapeutes().then(setListe).catch((e) => setErreur(e instanceof Error ? e.message : 'Liste indisponible'))
+  }
+  async function choisir(id: string) {
+    const k = liste?.find((x) => x.id === id)
+    if (!k) return
+    const r = await kineFetch(API + '/patients/' + patient.id, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kineId: k.id, kineNom: k.nom }),
+    })
+    if (!r.ok) { setErreur('Enregistrement impossible'); return }
+    onChange({ ...patient, kineId: k.id, kineNom: k.nom })
+    setModif(false)
+  }
+  return (
+    <div>
+      <p className="text-xs font-semibold text-teal-100 uppercase tracking-widest">Kinésithérapeute</p>
+      {!modif ? (
+        <p className="text-sm font-bold text-white mt-1 flex items-center gap-2">
+          {patient.kineNom || 'Non attribué'}
+          {majeur && (
+            <button onClick={ouvrir} className="text-xs font-semibold underline text-teal-100 hover:text-white">Changer</button>
+          )}
+        </p>
+      ) : (
+        <div className="mt-1">
+          <select defaultValue="" disabled={!liste} onChange={(e) => choisir(e.target.value)}
+            className="w-full bg-white/20 border border-white/30 rounded-xl px-2 py-1 text-sm text-white focus:outline-none">
+            <option value="" className="text-black">{liste ? 'Choisir…' : 'Chargement…'}</option>
+            {(liste ?? []).map((k) => <option key={k.id} value={k.id} className="text-black">{k.nom}</option>)}
+          </select>
+          {erreur && <p className="text-xs text-red-100 mt-1">{erreur}</p>}
+          <button onClick={() => setModif(false)} className="text-xs underline text-teal-100 mt-1">Annuler</button>
+        </div>
+      )}
+    </div>
+  )
 }
 // Séance enregistrée dans le backend (historique durable, tous postes).
 interface SeanceHistorique {
@@ -404,6 +460,7 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
                 <p className="text-xs font-semibold text-teal-100 uppercase tracking-widest">Admission</p>
                 <p className="text-sm font-bold text-white mt-1">{patient.dateAdmission ? dateFr(patient.dateAdmission) : 'N/A'}</p>
               </div>
+              <KineDuPatient patient={patient} onChange={setPatient} />
             </div>
           </div>
         </div>

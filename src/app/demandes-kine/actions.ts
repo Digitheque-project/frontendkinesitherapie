@@ -29,6 +29,9 @@ export interface PlanifierInput {
   heureFin: string
   type: string
   motif: string
+  /** Kinésithérapeute qui recevra le patient (identifiant du compte). */
+  kineId: string
+  kineNom: string
 }
 
 export interface PlanifierResult {
@@ -63,6 +66,8 @@ export async function planifierRendezVous(
         ['nomMedecinPrescripteur', input.nomMedecinPrescripteur],
       ]
       for (const [k, v] of champs) if (v) maj[k] = v
+      maj.kineId = input.kineId
+      maj.kineNom = input.kineNom
       if (patient.statut === 'archive') maj.statut = 'actif'
       if (Object.keys(maj).length > 0) patient = await updatePatient(patient.id, maj, jeton)
     }
@@ -84,6 +89,8 @@ export async function planifierRendezVous(
         objectifs: input.objectifs || '',
         remarques: input.remarques || '',
         nomMedecinPrescripteur: input.nomMedecinPrescripteur || '',
+        kineId: input.kineId,
+        kineNom: input.kineNom,
         statut: 'actif',
         dateAdmission: new Date().toLocaleDateString('sv-SE'),
       }, jeton)
@@ -98,6 +105,8 @@ export async function planifierRendezVous(
       motif: input.motif || input.typeKine || 'Séance de kinésithérapie',
       statut: 'planifie',
       patientId: patient.id,
+      kineId: input.kineId,
+      kineNom: input.kineNom,
     }, jeton)
 
     // Lien demande ↔ patient dans le backend kiné (fin de prise en charge).
