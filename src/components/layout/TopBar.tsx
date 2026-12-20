@@ -1,4 +1,5 @@
 'use client'
+import { jouerSonNotificationCommun } from '@/lib/son-notification'
 
 import { PastilleAutresServices } from "@/components/ActionsCompte";
 import { useState, useEffect, useRef } from 'react'
@@ -44,31 +45,8 @@ interface TopBarProps {
 }
 
 function jouerCarillon() {
-  try {
-    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-    const jouerNote = (freq: number, debut: number, duree: number) => {
-      const osc = ctx.createOscillator()
-      const osc2 = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'sine'
-      osc2.type = 'sine'
-      osc.frequency.value = freq
-      osc2.frequency.value = freq * 2.005
-      gain.gain.setValueAtTime(0, ctx.currentTime + debut)
-      gain.gain.setValueAtTime(0, ctx.currentTime + debut)
-      gain.gain.linearRampToValueAtTime(0.6, ctx.currentTime + debut + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + debut + duree)
-      osc.connect(gain)
-      osc2.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(ctx.currentTime + debut)
-      osc2.start(ctx.currentTime + debut)
-      osc.stop(ctx.currentTime + debut + duree + 0.05)
-      osc2.stop(ctx.currentTime + debut + duree + 0.05)
-    }
-    jouerNote(1046.5, 0, 0.6)
-    jouerNote(783.99, 0.35, 0.75)
-  } catch (e) {}
+  // Sonnerie commune du CHU (20/12/2026).
+  jouerSonNotificationCommun()
 }
 
 function rangUrgence(u: string) {
