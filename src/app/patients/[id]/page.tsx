@@ -1,5 +1,6 @@
 'use client'
 
+import { confirmerModale } from "../../../lib/boite-dialogue";
 import { useState, useEffect } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -134,7 +135,7 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
   // « terminée » (le médecin prescripteur en est informé) et il est archivé.
   async function terminerLaPriseEnCharge() {
     if (!patient || finEnCours) return
-    if (!window.confirm(`Terminer la prise en charge de ${patient.prenom} ${patient.nom} ? Le médecin prescripteur sera informé et le patient passera aux archives.`)) return
+    if (!await confirmerModale(`Terminer la prise en charge de ${patient.prenom} ${patient.nom} ? Le médecin prescripteur sera informé et le patient passera aux archives.`)) return
     setFinEnCours(true)
     setErreurFin('')
     try {
