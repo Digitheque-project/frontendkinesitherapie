@@ -6,7 +6,8 @@ import { alerteModale } from '@/lib/boite-dialogue'
  * Rapport hebdomadaire ou mensuel d'un service, au format des modèles papier du
  * CHU (21/12/2026) : une ligne par jour ou par semaine, une colonne par activité,
  * un total. Les nombres sont calculés puis restent corrigeables avant l'export :
- * rien n'est enregistré. Fichier identique dans tous les services qui l'utilisent.
+ * rien n'est enregistré. L'en-tête officiel (CHU, logo) est ajouté à l'impression
+ * par public/chu-toast.js. Fichier identique dans tous les services qui l'utilisent.
  */
 export interface ColonneRapport { cle: string; titre: string }
 /** Un fait compte pour 1 dans chacune de ses colonnes, au jour de sa date. */
@@ -15,7 +16,6 @@ export interface DonneesRapport { faits: FaitRapport[]; colonnes?: ColonneRappor
 
 interface Props {
   service: string
-  chu?: string | null
   colonnes?: ColonneRapport[]
   /** Faits du lundi au dimanche, ou du premier au dernier jour du mois (AAAA-MM-JJ). */
   charger: (du: string, au: string, mensuel: boolean) => Promise<DonneesRapport>
@@ -73,7 +73,7 @@ const titreLigne = (l: Ligne, mensuel: boolean) =>
 const somme = (lignes: Ligne[], c: string) => lignes.reduce((s, l) => s + l.valeurs[c], 0)
 
 export function htmlRapport(r: {
-  service: string; chu?: string | null; signataire: string; mensuel: boolean; du: string; au: string
+  service: string; signataire: string; mensuel: boolean; du: string; au: string
   colonnes: ColonneRapport[]; lignes: Ligne[]
 }): string {
   const { mensuel, colonnes, lignes } = r
@@ -83,7 +83,6 @@ export function htmlRapport(r: {
 <style>
   @page { size: A4 ${large ? 'landscape' : 'portrait'}; margin: 14mm; }
   body { font-family: Arial, sans-serif; color: #000; font-size: ${large ? 12 : 13}px; margin: 0; }
-  .entete { text-align: center; line-height: 1.5; margin-bottom: 18px; }
   h1, h2 { text-align: center; margin: 0 0 8px; }
   h1 { font-size: 17px; } h2 { font-size: 15px; margin-bottom: 20px; }
   table { border-collapse: collapse; width: 100%; }
@@ -92,7 +91,6 @@ export function htmlRapport(r: {
   .total * { font-weight: bold; } .total { background: #f1f5f9; }
   .signature { margin-top: 30px; text-align: right; padding-right: 24px; }
 </style></head><body>
-<div class="entete">MINISTÈRE DE LA SANTÉ PUBLIQUE${r.chu ? `<br><b>${echapper(r.chu)}</b>` : ''}</div>
 <h1>SERVICE : ${echapper(r.service.toUpperCase())}</h1>
 <h2>RAPPORT ${type.toUpperCase()} du ${long(r.du)} au ${long(r.au)}</h2>
 <table><thead><tr><th>${mensuel ? 'Semaine' : 'Jour'}</th>${colonnes.map((c) => `<th>${echapper(c.titre)}</th>`).join('')}</tr></thead><tbody>
@@ -105,7 +103,7 @@ ${lignes.map((l) => `<tr><th>${titreLigne(l, mensuel)}${mensuel ? '' : `<br><sma
 
 const BOUTON = 'rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#334155] hover:bg-[#F8F9FB]'
 
-export default function RapportService({ service, chu, colonnes: fixes, charger, signataire = 'Le Major de service', note }: Props) {
+export default function RapportService({ service, colonnes: fixes, charger, signataire = 'Le Major de service', note }: Props) {
   const [mensuel, setMensuel] = useState(false)
   const [reference, setReference] = useState(() => cle(new Date()))
   const [essai, setEssai] = useState(0)
@@ -150,7 +148,7 @@ export default function RapportService({ service, chu, colonnes: fixes, charger,
   const exporter = () => {
     const w = window.open('', '_blank', 'width=1000,height=900')
     if (!w) return void alerteModale('Autorisez les fenêtres pop-up pour exporter le rapport.')
-    w.document.write(htmlRapport({ service, chu, signataire, mensuel, du, au, colonnes, lignes }))
+    w.document.write(htmlRapport({ service, signataire, mensuel, du, au, colonnes, lignes }))
     w.document.close()
   }
 

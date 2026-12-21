@@ -4,7 +4,6 @@ import { useState, useMemo, useEffect } from 'react'
 import AppShell from '@/components/layout/AppShell'
 import { useLanguage } from '@/context/LanguageContext'
 import RapportService from '@/components/RapportService'
-import { getUtilisateurConnecte } from '@/lib/utilisateur'
 import { KINE_API } from '@/lib/gateway'
 import { kineFetch } from '@/lib/kine-fetch'
 
@@ -385,7 +384,6 @@ export default function RapportPage() {
       <div className="mb-6 print:hidden">
         <RapportService
           service="Kinésithérapie"
-          chu={getUtilisateurConnecte().chuNom}
           colonnes={COLONNES_RAPPORT}
           charger={chargerRapport}
           note="Séances effectuées : une par patient et par jour. Hommes et femmes : patients des séances effectuées."

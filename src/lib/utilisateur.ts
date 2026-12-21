@@ -7,8 +7,6 @@ export interface UtilisateurConnecte {
   role: string
   /** Logo du CHU, tel que fourni par le jeton (jamais figé dans le code). */
   chuLogoUrl: string
-  /** Nom du CHU, lu dans le jeton. */
-  chuNom: string
   /** Service Kiné de ce front (services[].serviceId du jeton). */
   serviceId: string
 }
@@ -17,7 +15,7 @@ interface ServiceJeton {
   serviceId?: string
   roleName?: string
   baseUrl?: string | null
-  chu?: { name?: string | null; logoUrl?: string | null } | null
+  chu?: { logoUrl?: string | null } | null
 }
 
 /** Entrée du jeton correspondant à ce front (même origine, sinon service mémorisé). */
@@ -41,7 +39,7 @@ function serviceIci(services: ServiceJeton[]): ServiceJeton | undefined {
 }
 
 export function utilisateurVide(): UtilisateurConnecte {
-  return { prenom: '', nom: '', displayName: 'Utilisateur', initiales: 'U', role: '', chuLogoUrl: '', chuNom: '', serviceId: '' }
+  return { prenom: '', nom: '', displayName: 'Utilisateur', initiales: 'U', role: '', chuLogoUrl: '', serviceId: '' }
 }
 
 export function getUtilisateurConnecte(): UtilisateurConnecte {
@@ -72,7 +70,7 @@ export function getUtilisateurConnecte(): UtilisateurConnecte {
       data.chuLogoUrl ||
       ''
 
-    return { prenom: capitalize(prenom), nom: capitalize(nom), displayName, initiales, role, chuLogoUrl, chuNom: ici?.chu?.name || '', serviceId: ici?.serviceId || '' }
+    return { prenom: capitalize(prenom), nom: capitalize(nom), displayName, initiales, role, chuLogoUrl, serviceId: ici?.serviceId || '' }
   } catch {
     return defaut
   }
