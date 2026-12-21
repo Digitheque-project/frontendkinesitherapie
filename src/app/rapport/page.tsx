@@ -3,6 +3,8 @@
 import { useState, useMemo, useEffect } from 'react'
 import AppShell from '@/components/layout/AppShell'
 import { useLanguage } from '@/context/LanguageContext'
+import RapportService from '@/components/RapportService'
+import { getUtilisateurConnecte } from '@/lib/utilisateur'
 import { KINE_API } from '@/lib/gateway'
 import { kineFetch } from '@/lib/kine-fetch'
 
@@ -160,6 +162,35 @@ function interpreterCourbe(data: { rdv: number; seance: number }[]) {
   if (totalRdv === 0 && totalSeance === 0) return "Aucune donnée disponible pour cette période."
   const taux = totalRdv > 0 ? Math.round((totalSeance / totalRdv) * 100) : 0
   return `${totalSeance} séance(s) effectuée(s) pour ${totalRdv} rendez-vous programmé(s), soit un taux de réalisation d'environ ${taux}%.`
+}
+
+const COLONNES_RAPPORT = [
+  { cle: 'rdv', titre: 'Rendez-vous' },
+  { cle: 'manques', titre: 'Rendez-vous manqués' },
+  { cle: 'seances', titre: 'Séances effectuées' },
+  { cle: 'hommes', titre: 'Hommes' },
+  { cle: 'femmes', titre: 'Femmes' },
+]
+
+/** Rapport du Major : mêmes règles de calcul que la synthèse de la page. */
+async function chargerRapport() {
+  const lire = async <T,>(chemin: string): Promise<T[]> => {
+    const r = await kineFetch(`${API}/${chemin}`, { cache: 'no-store' })
+    if (!r.ok) throw new Error(`Erreur ${r.status}`)
+    return r.json()
+  }
+  const [rdvs, patients, seances] = await Promise.all([lire<RendezVous>('rendezvous'), lire<Patient>('patients'), lire<Seance>('seances')])
+  const sexe = new Map(patients.map(p => [p.id, p.sexe]))
+  const uniques = new Map(seances.map(s => [`${s.patientId}_${s.date}`, s]))
+  return {
+    faits: [
+      ...rdvs.map(r => ({ date: r.date, cles: estRdvRate(r, seances) ? ['rdv', 'manques'] : ['rdv'] })),
+      ...Array.from(uniques.values()).map(s => {
+        const x = sexe.get(s.patientId)
+        return { date: s.date, cles: ['seances', x === 'M' ? 'hommes' : x === 'F' ? 'femmes' : ''] }
+      }),
+    ],
+  }
 }
 
 export default function RapportPage() {
@@ -349,6 +380,16 @@ export default function RapportPage() {
           <span className="material-symbols-outlined text-sm">print</span>
           Imprimer / PDF
         </button>
+      </div>
+
+      <div className="mb-6 print:hidden">
+        <RapportService
+          service="Kinésithérapie"
+          chu={getUtilisateurConnecte().chuNom}
+          colonnes={COLONNES_RAPPORT}
+          charger={chargerRapport}
+          note="Séances effectuées : une par patient et par jour. Hommes et femmes : patients des séances effectuées."
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mb-6 print:hidden">
