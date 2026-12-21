@@ -5,6 +5,7 @@ import { getUtilisateurConnecte } from '@/lib/utilisateur'
 import Link from 'next/link'
 import AppShell from '@/components/layout/AppShell'
 import { useLanguage } from '@/context/LanguageContext'
+import { couleurOrigine, libelleOrigine, vientDeLExterieur } from '@/lib/service-origine'
 import { KINE_API } from '@/lib/gateway'
 import { kineFetch } from '@/lib/kine-fetch'
 
@@ -15,6 +16,7 @@ interface Patient {
   nom: string
   prenom: string
   numeroDossier?: string
+  serviceOrigine?: string | null
 }
 
 interface RendezVous {
@@ -47,7 +49,7 @@ function localDay(d = new Date()) {
 }
 
 function estExterne(rdv: RendezVous) {
-  return (rdv.patient?.numeroDossier || '').startsWith('CHU-')
+  return vientDeLExterieur(rdv.patient?.serviceOrigine)
 }
 
 export default function DashboardPage() {
@@ -236,8 +238,8 @@ export default function DashboardPage() {
                     Effectué
                   </span>
                 )}
-                <span className={'text-[11px] font-bold px-2.5 py-1 rounded-full flex-shrink-0 ' + (estExterne(rdv) ? 'bg-indigo-100 text-indigo-700' : 'bg-teal-100 text-teal-700')}>
-                  {estExterne(rdv) ? 'Externe' : 'Interne'}
+                <span className={'text-[11px] font-bold px-2.5 py-1 rounded-full flex-shrink-0 ' + couleurOrigine(rdv.patient?.serviceOrigine)}>
+                  {libelleOrigine(rdv.patient?.serviceOrigine)}
                 </span>
                 <span className="material-symbols-outlined text-on-surface-variant text-lg flex-shrink-0">
                   chevron_right

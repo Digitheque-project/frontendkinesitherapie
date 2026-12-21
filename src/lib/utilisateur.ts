@@ -75,3 +75,8 @@ export function getUtilisateurConnecte(): UtilisateurConnecte {
     return defaut
   }
 }
+
+/** Major du service Kiné, d'après le rôle du jeton (jamais d'après le compte). */
+export function estMajorConnecte(): boolean {
+  return getUtilisateurConnecte().role.toLowerCase().includes('major')
+}

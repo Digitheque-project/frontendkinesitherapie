@@ -32,6 +32,8 @@ export interface PlanifierInput {
   /** Kinésithérapeute qui recevra le patient (identifiant du compte). */
   kineId: string
   kineNom: string
+  /** Nom du service qui a prescrit (Accueil, Neurologie…). */
+  serviceOrigine?: string
 }
 
 export interface PlanifierResult {
@@ -64,6 +66,7 @@ export async function planifierRendezVous(
         ['objectifs', input.objectifs],
         ['remarques', input.remarques],
         ['nomMedecinPrescripteur', input.nomMedecinPrescripteur],
+        ['serviceOrigine', input.serviceOrigine],
       ]
       for (const [k, v] of champs) if (v) maj[k] = v
       maj.kineId = input.kineId
@@ -91,6 +94,7 @@ export async function planifierRendezVous(
         nomMedecinPrescripteur: input.nomMedecinPrescripteur || '',
         kineId: input.kineId,
         kineNom: input.kineNom,
+        serviceOrigine: input.serviceOrigine || null,
         statut: 'actif',
         dateAdmission: new Date().toLocaleDateString('sv-SE'),
       }, jeton)

@@ -5,7 +5,8 @@ import { useState, useEffect } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import AppShell from '@/components/layout/AppShell'
-import { getUtilisateurConnecte } from '@/lib/utilisateur'
+import { estMajorConnecte, getUtilisateurConnecte } from '@/lib/utilisateur'
+import { libelleOrigine } from '@/lib/service-origine'
 import { KINE_API } from '@/lib/gateway'
 import { libelleStatut } from '@/lib/libelle-statut';
 import { kineFetch } from '@/lib/kine-fetch'
@@ -22,8 +23,11 @@ interface Patient {
   dateDerniereVisite: string; antecedents: string
   objectifs?: string | null; religion?: string | null; histoireMaladie?: string | null
   bilanFonctionnel?: string | null; bilanIncapacite?: string | null; diagnosticKine?: string | null
-  kineId?: string | null; kineNom?: string | null
+  kineId?: string | null; kineNom?: string | null; serviceOrigine?: string | null
 }
+
+// Le Major n'a pas de fil du travail : il revient au tableau de bord.
+const retourListe = () => (estMajorConnecte() ? '/' : '/patients')
 
 // Même règle que le serveur : seul le rôle Kinésithérapeute (hors Major) est limité à ses patients.
 function peutAttribuer(role: string) {
@@ -140,7 +144,7 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
     setErreurFin('')
     try {
       await terminerPriseEnCharge(patient.id)
-      router.push('/patients')
+      router.push(retourListe())
     } catch {
       setErreurFin("La prise en charge n'a pas pu être terminée. Réessayez.")
       setFinEnCours(false)
@@ -360,7 +364,7 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
     setMessageSeance({ ok: true, texte: `Séance du ${dateFr(dateIso)} (${heureDebut.replace(':', 'h')}-${heureFinFinale.replace(':', 'h')}) enregistrée dans l'historique.` })
     chargerHistorique()
     // Séance validée : retour automatique au Fil du travail (28/11/2026).
-    setTimeout(() => router.push('/patients'), 1500)
+    setTimeout(() => router.push(retourListe()), 1500)
     // Marquer le rendez-vous du jour comme effectue (pour les rapports)
     kineFetch(API + '/rendezvous')
       .then(r => r.json())
@@ -393,7 +397,7 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
       <div className="py-24 text-center text-on-surface-variant">
         <span className="material-symbols-outlined text-5xl">person_off</span>
         <p className="mt-4">Patient introuvable</p>
-        <Link href="/patients" className="mt-4 inline-block text-primary hover:underline">Retour a la liste</Link>
+        <Link href={retourListe()} className="mt-4 inline-block text-primary hover:underline">Retour a la liste</Link>
       </div>
     </AppShell>
   )
@@ -404,7 +408,7 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
   return (
     <AppShell searchPlaceholder="Rechercher un patient..." showSearch={false}>
       <nav className="flex items-center gap-2 text-sm text-on-surface-variant mb-6">
-        <Link href="/patients" className="hover:text-primary">Fil du travail</Link>
+        <Link href={retourListe()} className="hover:text-primary">{estMajorConnecte() ? 'Tableau de bord' : 'Fil du travail'}</Link>
         <span className="material-symbols-outlined text-sm">chevron_right</span>
         <span className="text-on-surface font-semibold">{nomComplet}</span>
       </nav>
@@ -460,6 +464,10 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
               <div>
                 <p className="text-xs font-semibold text-teal-100 uppercase tracking-widest">Admission</p>
                 <p className="text-sm font-bold text-white mt-1">{patient.dateAdmission ? dateFr(patient.dateAdmission) : 'N/A'}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-teal-100 uppercase tracking-widest">Service d&apos;origine</p>
+                <p className="text-sm font-bold text-white mt-1">{libelleOrigine(patient.serviceOrigine)}</p>
               </div>
               <KineDuPatient patient={patient} onChange={setPatient} />
             </div>
@@ -597,7 +605,7 @@ export default function PatientProfilePage({ params }: { params: { id: string } 
               ) : from === 'dashboard' ? (
                 <Link href="/" className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#E2E8F0] text-[#475569] font-bold text-sm hover:bg-gray-50 transition-all"><span className="material-symbols-outlined text-lg">arrow_back</span>Retour au tableau de bord</Link>
               ) : (
-                <Link href="/patients" className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#E2E8F0] text-[#475569] font-bold text-sm hover:bg-gray-50 transition-all"><span className="material-symbols-outlined text-lg">arrow_back</span>Retour a la liste</Link>
+                <Link href={retourListe()} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-[#E2E8F0] text-[#475569] font-bold text-sm hover:bg-gray-50 transition-all"><span className="material-symbols-outlined text-lg">arrow_back</span>Retour a la liste</Link>
               )}
             </div>
           </div>

@@ -6,6 +6,8 @@ import AppShell from '@/components/layout/AppShell'
 import { useLanguage } from '@/context/LanguageContext'
 import { KINE_API } from '@/lib/gateway'
 import { kineFetch } from '@/lib/kine-fetch'
+import { estMajorConnecte } from '@/lib/utilisateur'
+import { couleurOrigine, libelleOrigine } from '@/lib/service-origine'
 
 interface Patient {
   id: number; numeroDossier: string; nom: string; prenom: string
@@ -13,6 +15,7 @@ interface Patient {
   statut: string; dateAdmission: string; dateDerniereVisite: string
   urgence?: string; alertes?: string; objectifs?: string
   remarques?: string; nomMedecinPrescripteur?: string; antecedents?: string
+  serviceOrigine?: string | null
 }
 
 interface RendezVous {
@@ -21,10 +24,6 @@ interface RendezVous {
 }
 
 const API = KINE_API
-
-function estExterne(p: Patient) {
-  return (p.numeroDossier || '').startsWith('CHU-')
-}
 
 export default function PatientsPage() {
   const { t } = useLanguage()
@@ -40,6 +39,11 @@ export default function PatientsPage() {
   const [dHeure, setDHeure] = useState('')
 
   useEffect(() => {
+    // Le Major n'a pas de fil du travail (il répartit les patients).
+    if (estMajorConnecte()) {
+      router.replace('/')
+      return
+    }
     kineFetch(`${API}/patients`, { cache: 'no-store' })
       .then(r => r.json())
       .then((data: Patient[]) => setPatients(Array.isArray(data) ? data : []))
@@ -59,7 +63,7 @@ export default function PatientsPage() {
         setNbSeances(c)
       })
       .catch(() => setNbSeances({}))
-  }, [])
+  }, [router])
 
   // Prochain rendez-vous ENCORE OUVERT (planifié ou en cours) : les
   // rendez-vous effectués ou annulés ne comptent plus (avant, le plus ancien
@@ -77,7 +81,8 @@ export default function PatientsPage() {
     const s = search.trim().toLowerCase()
     if (s) list = list.filter(p =>
       (p.prenom + ' ' + p.nom).toLowerCase().includes(s) ||
-      p.diagnostic?.toLowerCase().includes(s)
+      p.diagnostic?.toLowerCase().includes(s) ||
+      libelleOrigine(p.serviceOrigine).toLowerCase().includes(s)
     )
     return list
   }, [search, patients])
@@ -162,9 +167,9 @@ export default function PatientsPage() {
                     </p>
                   </div>
 
-                  <div className="md:flex-shrink-0">
-                    <span className={'text-[11px] font-bold px-2.5 py-1 rounded-full ' + (estExterne(p) ? 'bg-indigo-100 text-indigo-700' : 'bg-teal-100 text-teal-700')}>
-                      {estExterne(p) ? 'Externe' : 'Interne'}
+                  <div className="md:w-40 md:flex-shrink-0" title="Service d'origine du patient">
+                    <span className={'inline-block text-[11px] font-bold px-2.5 py-1 rounded-full ' + couleurOrigine(p.serviceOrigine)}>
+                      {libelleOrigine(p.serviceOrigine)}
                     </span>
                   </div>
 

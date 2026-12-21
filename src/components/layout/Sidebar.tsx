@@ -1,9 +1,12 @@
 'use client'
 import { ActionsCompte } from "@/components/ActionsCompte";
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useLanguage } from '@/context/LanguageContext'
+import { estMajorConnecte } from '@/lib/utilisateur'
+
+const sansAbonnement = () => () => {}
 
 interface SidebarProps {
   open?: boolean
@@ -16,10 +19,13 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
   const { t } = useLanguage()
   const [confirmDeconnexion, setConfirmDeconnexion] = useState(false)
 
+  // Le Major répartit les patients : le fil du travail est celui des kinésithérapeutes.
+  const majeur = useSyncExternalStore(sansAbonnement, estMajorConnecte, () => false)
+
   const navItems = [
     { href: '/', icon: 'dashboard', label: t('sidebar_tableauDeBord') },
     { href: '/prescriptions', icon: 'assignment', label: t('sidebar_preinscription') },
-    { href: '/patients', icon: 'group', label: t('sidebar_patients') },
+    ...(majeur ? [] : [{ href: '/patients', icon: 'group', label: t('sidebar_patients') }]),
     { href: '/calendrier', icon: 'calendar_today', label: t('sidebar_calendrier') },
     { href: '/archives', icon: 'inventory_2', label: t('sidebar_archives') },
     { href: '/rapport', icon: 'assessment', label: t('sidebar_rapport') },

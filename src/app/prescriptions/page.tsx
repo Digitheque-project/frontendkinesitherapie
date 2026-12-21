@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import AppShell from '@/components/layout/AppShell'
-import { libelleService } from '@/lib/serviceLabels'
+import { libelleOrigine } from '@/lib/service-origine'
 import { planifierRendezVous } from '@/app/demandes-kine/actions'
 import { getKinesitherapeutes, type KineOption } from '@/lib/kinesitherapeutes'
 
@@ -18,6 +18,7 @@ interface DemandePrescription {
   remarques?: string
   nomMedecinPrescripteur?: string
   serviceIdSource?: string
+  serviceNameSource?: string | null
   statut: string
   createdAt: string
   patientNom?: string | null
@@ -219,7 +220,7 @@ function PrescriptionsContent() {
       liste = liste.filter((d) =>
         `${d.patientPrenom ?? ''} ${d.patientNom ?? ''}`.toLowerCase().includes(s) ||
         (d.diagnostic ?? '').toLowerCase().includes(s) ||
-        libelleService(d.serviceIdSource).toLowerCase().includes(s),
+        libelleOrigine(d.serviceNameSource).toLowerCase().includes(s),
       )
     }
 
@@ -291,6 +292,7 @@ function PrescriptionsContent() {
       motif: demandeActive.diagnostic || demandeActive.renseignements || 'Séance de kinésithérapie',
       kineId: kine.id,
       kineNom: kine.nom,
+      serviceOrigine: demandeActive.serviceNameSource || undefined,
     })
     setBusy(false)
     setFeedback(res)
@@ -531,6 +533,7 @@ function PrescriptionsContent() {
             </div>
             <div className="space-y-3 text-sm">
               {([
+                ["Service d'origine", libelleOrigine(detail.serviceNameSource)],
                 ['Diagnostic', detail.diagnostic || 'Non renseigné'],
                 ['Renseignement clinique', detail.renseignements || 'Non renseigné'],
                 ['Urgence', detail.urgence.toLowerCase()],
