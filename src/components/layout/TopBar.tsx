@@ -10,6 +10,7 @@ import { useLogoAuthentifie } from '@/lib/use-logo-authentifie'
 import { KINE_API } from '@/lib/gateway'
 import PointServeur from "@/components/PointServeur";
 import { kineFetch } from '@/lib/kine-fetch'
+import { AvatarPhoto } from '@/components/PhotoProfil'
 
 const API = KINE_API
 const CLE_VUES = 'kineNotifsVues'
@@ -307,8 +308,8 @@ export default function TopBar({
             </span>
           </div>
           <div className="relative w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0">
-            <div className="w-full h-full rounded-full bg-[#F0F7FF] border-2 border-[#CFE9EF] flex items-center justify-center">
-              <span className="text-[12px] sm:text-sm font-black text-[#006A8C]">{utilisateur.initiales}</span>
+            <div className="w-full h-full overflow-hidden rounded-full bg-[#F0F7FF] border-2 border-[#CFE9EF] flex items-center justify-center">
+              <AvatarPhoto><span className="text-[12px] sm:text-sm font-black text-[#006A8C]">{utilisateur.initiales}</span></AvatarPhoto>
             </div>
             <span className="absolute -bottom-0.5 -right-0.5 leading-none">
               <PointServeur sansMarge />
